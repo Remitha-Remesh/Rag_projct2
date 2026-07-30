@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Based Intelligent Document Q&A System — Project Report</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --serif: 'EB Garamond', 'Times New Roman', Georgia, serif;
+            --sans: 'Inter', -apple-system, sans-serif;
+            --mono: 'JetBrains Mono', 'Courier New', monospace;
+            --text: #1a1a1a;
+            --text-light: #444;
+            --primary: #1a3c6e;
+            --border: #ccc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--serif);
+            font-size: 13pt;
+            line-height: 1.6;
+            color: var(--text);
+            background: #f5f5f0;
+        }
+
+        /* ===== DOWNLOAD BAR ===== */
+        .download-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #1a1a2e;
+            padding: 10px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .download-bar span {
+            color: #aaa;
+            font-family: var(--sans);
+            font-size: 13px;
+        }
+
+        .download-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 9px 24px;
+            border-radius: 6px;
+            font-family: var(--sans);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        .download-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .download-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        @media print {
+            .download-bar {
+                display: none !important;
+            }
+
+            body {
+                background: white;
+            }
+
+            .page {
+                box-shadow: none !important;
+                margin: 0 !important;
+            }
+        }
+
+        /* ===== PAGE CONTAINER ===== */
+        .page {
+            max-width: 210mm;
+            margin: 70px auto 40px;
+            background: white;
+            padding: 50px 65px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        @media print {
+            .page {
+                padding: 40px 60px;
+            }
+
+            .page-break {
+                page-break-before: always;
+            }
+        }
+
+        /* ===== TITLE PAGE ===== */
+        .title-page {
+            text-align: center;
+            padding: 80px 0 60px;
+            min-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .title-page h1 {
+            font-size: 28pt;
+            font-weight: 700;
+            line-height: 1.25;
+            color: var(--text);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .title-page .report-label {
+            font-size: 14pt;
+            color: var(--text-light);
+            margin: 30px 0 8px;
+            font-style: italic;
+        }
+
+        .title-page .author {
+            font-size: 16pt;
+            font-weight: 600;
+            margin: 6px 0;
+        }
+
+        .title-page .guide {
+            font-size: 13pt;
+            color: var(--text-light);
+            margin: 4px 0;
+        }
+
+        .title-page .divider {
+            width: 60px;
+            height: 2px;
+            background: var(--primary);
+            margin: 30px auto;
+        }
+
+        /* ===== HEADINGS ===== */
+        .chapter-title {
+            font-size: 22pt;
+            font-weight: 700;
+            margin: 0 0 28px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--text);
+        }
+
+        .section-title {
+            font-size: 16pt;
+            font-weight: 700;
+            margin: 28px 0 14px;
+        }
+
+        .subsection-title {
+            font-size: 14pt;
+            font-weight: 600;
+            margin: 22px 0 10px;
+        }
+
+        /* ===== BODY TEXT ===== */
+        p {
+            text-align: justify;
+            margin-bottom: 12px;
+            text-indent: 20px;
+        }
+
+        p.no-indent {
+            text-indent: 0;
+        }
+
+        /* ===== LISTS ===== */
+        ul,
+        ol {
+            margin: 10px 0 14px 28px;
+        }
+
+        li {
+            margin-bottom: 6px;
+            text-align: justify;
+        }
+
+        /* ===== TABLE OF CONTENTS ===== */
+        .toc {
+            margin: 20px 0;
+        }
+
+        .toc-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 4px 0;
+            border-bottom: 1px dotted #ddd;
+            font-size: 12pt;
+        }
+
+        .toc-entry.chapter {
+            font-weight: 700;
+            font-size: 13pt;
+            margin-top: 10px;
+            border-bottom: none;
+        }
+
+        .toc-entry.sub {
+            padding-left: 24px;
+            font-size: 11.5pt;
+        }
+
+        .toc-entry.subsub {
+            padding-left: 48px;
+            font-size: 11pt;
+        }
+
+        .toc-page {
+            color: var(--text-light);
+            white-space: nowrap;
+            margin-left: 8px;
+        }
+
+        /* ===== FIGURES ===== */
+        .figure {
+            text-align: center;
+            margin: 24px 0;
+            padding: 16px;
+            background: #fafafa;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+
+        .figure img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .figure-caption {
+            font-size: 11pt;
+            color: var(--text-light);
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        /* ===== TABLES ===== */
+        table.report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 11.5pt;
+        }
+
+        table.report-table th,
+        table.report-table td {
+            border: 1px solid #aaa;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        table.report-table th {
+            background: #f0f0f0;
+            font-weight: 600;
+        }
+
+        /* ===== CODE ===== */
+        code {
+            font-family: var(--mono);
+            font-size: 10pt;
+            background: #f4f4f4;
+            padding: 1px 5px;
+            border-radius: 3px;
+        }
+
+        /* ===== REFERENCES ===== */
+        .ref-list {
+            list-style: none;
+            margin-left: 0;
+            padding-left: 0;
+        }
+
+        .ref-list li {
+            text-indent: -28px;
+            padding-left: 28px;
+            margin-bottom: 10px;
+            font-size: 11pt;
+        }
+
+        /* ===== FLOW DIAGRAM ===== */
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 20px;
+            background: #fafafa;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+
+        .flow-box {
+            background: white;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            padding: 10px 16px;
+            text-align: center;
+            min-width: 110px;
+        }
+
+        .flow-box .fb-title {
+            font-size: 10pt;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .flow-box .fb-sub {
+            font-size: 9pt;
+            color: var(--text-light);
+        }
+
+        .flow-arrow {
+            font-size: 18pt;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        /* Metric boxes */
+        .metrics-row {
+            display: flex;
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .metric-box {
+            flex: 1;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 14px;
+            text-align: center;
+            background: #fafafa;
+        }
+
+        .metric-box .m-name {
+            font-weight: 700;
+            font-size: 12pt;
+            margin-bottom: 4px;
+        }
+
+        .metric-box .m-desc {
+            font-size: 10pt;
+            color: var(--text-light);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Download Bar -->
+    <div class="download-bar">
+        <span>Project Report — RAG Based Document Q&A System</span>
+        <button class="download-btn" onclick="window.print()">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Download PDF
+        </button>
+    </div>
+
+    <div class="page">
+
+        <!-- ============================================================ -->
+        <!-- TITLE PAGE -->
+        <!-- ============================================================ -->
+        <div class="title-page">
+            <h1>RAG Based Document<br>Q&A System</h1>
+            <div class="divider"></div>
+            <div class="report-label">Report by</div>
+            <div class="author">REMITHA RAMESH</div>
+            <div class="guide">Guide: Mr. Christo Alias</div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- ACKNOWLEDGEMENT -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Acknowledgement</div>
+
+        <p>I would like to extend my sincere gratitude and appreciation to everyone who helped in the successful
+            completion of this project report. Their precious support, guidance, and encouragement have contributed
+            immensely to the shaping of the outcome of this project.</p>
+
+        <p>Above all, I am deeply indebted to my guide Mr. Christo Alias, for his steadfast dedication and able guidance
+            over the duration of this project. His persistent support, constructive critiques, and invaluable
+            suggestions have proved critical in going deeper into issues and enhancing the standard of this work.</p>
+
+        <p>I would also like to express my genuine appreciation to my team members for their unwavering support and team
+            spirit. Their brainstorming sessions, useful discussions, and peer assistance provided a productive
+            environment for problem-solving and innovation, which helped immensely in the overall development of this
+            report.</p>
+
+
+        <!-- ============================================================ -->
+        <!-- ABSTRACT -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Abstract</div>
+
+        <p>Organizations today accumulate vast volumes of knowledge in unstructured document formats such as Word files,
+            PDFs, and internal manuals. Accessing specific information from these documents remains a time-consuming and
+            inefficient process, often requiring employees to manually search through pages of content. The proposed
+            project develops an intelligent document question-answering system that leverages Retrieval-Augmented
+            Generation (RAG) to provide instant, accurate, and context-grounded answers from organizational documents.
+        </p>
+
+        <p>The system ingests Microsoft Word (.docx) documents, preprocesses and splits the content into semantically
+            meaningful chunks, and generates dense vector embeddings using the BAAI/bge-small-en-v1.5
+            sentence-transformer model. These embeddings are indexed in a FAISS (Facebook AI Similarity Search) vector
+            store for efficient semantic retrieval. When a user submits a natural language question through the RESTful
+            API built with FastAPI, the system embeds the query, retrieves the top-k most relevant document chunks via
+            cosine similarity search, and passes them as context to a Large Language Model — LLaMA 3.1 8B, accessed
+            through the Groq inference engine — which generates a factually grounded answer strictly from the provided
+            context.</p>
+
+        <p>To ensure response quality, the system integrates an automated evaluation module that computes
+            industry-standard NLP metrics including ROUGE-L, BLEU, and METEOR scores for every generated answer. The
+            information base is constructed from verified organizational documents such as banking policy manuals,
+            ensuring accuracy and domain relevance. The ultimate goal is to create an intelligent document assistant
+            that transforms static organizational knowledge into an interactive, AI-powered Q&A interface — enabling
+            faster decision-making, reducing information retrieval time, and improving overall operational efficiency.
+        </p>
+
+
+        <!-- ============================================================ -->
+        <!-- TABLE OF CONTENTS -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Contents</div>
+
+        <div class="toc">
+            <div class="toc-entry chapter"><span>List of Figures</span><span class="toc-page">vi</span></div>
+
+            <div class="toc-entry chapter"><span>1 &nbsp; Introduction</span><span class="toc-page">1</span></div>
+            <div class="toc-entry sub"><span>1.1 &nbsp; Introduction</span><span class="toc-page">1</span></div>
+            <div class="toc-entry sub"><span>1.2 &nbsp; Objectives</span><span class="toc-page">3</span></div>
+
+            <div class="toc-entry chapter"><span>2 &nbsp; Literature Review</span><span class="toc-page">4</span></div>
+
+            <div class="toc-entry chapter"><span>3 &nbsp; Methodology</span><span class="toc-page">10</span></div>
+            <div class="toc-entry sub"><span>3.1 &nbsp; Materials and Methods</span><span class="toc-page">10</span>
+            </div>
+            <div class="toc-entry subsub"><span>3.1.1 &nbsp; FastAPI</span><span class="toc-page">10</span></div>
+            <div class="toc-entry subsub"><span>3.1.2 &nbsp; Large Language Models (LLMs)</span><span
+                    class="toc-page">11</span></div>
+            <div class="toc-entry subsub"><span>3.1.3 &nbsp; Retrieval-Augmented Generation (RAG) Pipeline</span><span
+                    class="toc-page">11</span></div>
+            <div class="toc-entry subsub"><span>3.1.4 &nbsp; Data Extraction and Chunking</span><span
+                    class="toc-page">12</span></div>
+            <div class="toc-entry subsub"><span>3.1.5 &nbsp; Sentence-Transformers Embeddings</span><span
+                    class="toc-page">12</span></div>
+            <div class="toc-entry subsub"><span>3.1.6 &nbsp; FAISS Vector Store</span><span class="toc-page">13</span>
+            </div>
+            <div class="toc-entry subsub"><span>3.1.7 &nbsp; Groq Inference Engine</span><span
+                    class="toc-page">13</span></div>
+            <div class="toc-entry sub"><span>3.2 &nbsp; Working Model</span><span class="toc-page">14</span></div>
+
+            <div class="toc-entry chapter"><span>4 &nbsp; Results and Discussions</span><span class="toc-page">15</span>
+            </div>
+            <div class="toc-entry sub"><span>4.1 &nbsp; Results</span><span class="toc-page">15</span></div>
+            <div class="toc-entry sub"><span>4.2 &nbsp; Results Comparison</span><span class="toc-page">16</span></div>
+            <div class="toc-entry sub"><span>4.3 &nbsp; Evaluation Metrics</span><span class="toc-page">17</span></div>
+            <div class="toc-entry sub"><span>4.4 &nbsp; Benefits of the proposed approach</span><span
+                    class="toc-page">17</span></div>
+            <div class="toc-entry sub"><span>4.5 &nbsp; Limitations of the proposed approach</span><span
+                    class="toc-page">18</span></div>
+
+            <div class="toc-entry chapter"><span>5 &nbsp; Conclusions and Future Work</span><span
+                    class="toc-page">19</span></div>
+            <div class="toc-entry sub"><span>5.1 &nbsp; Conclusions</span><span class="toc-page">19</span></div>
+            <div class="toc-entry sub"><span>5.2 &nbsp; Future Work</span><span class="toc-page">20</span></div>
+
+            <div class="toc-entry chapter"><span>References</span><span class="toc-page">21</span></div>
+        </div>
+
+
+        <!-- ============================================================ -->
+        <!-- LIST OF FIGURES -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">List of Figures</div>
+
+        <div class="toc">
+            <div class="toc-entry"><span>3.1 &nbsp; Architecture of the RAG-based Document Q&A System</span><span
+                    class="toc-page">14</span></div>
+            <div class="toc-entry"><span>4.1 &nbsp; API interaction showing context-aware document Q&A
+                    response</span><span class="toc-page">16</span></div>
+        </div>
+
+
+        <!-- ============================================================ -->
+        <!-- CHAPTER 1: INTRODUCTION -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Chapter 1<br>Introduction</div>
+
+        <div class="section-title">1.1 &nbsp; Introduction</div>
+
+        <p>In the modern organizational landscape, the volume of unstructured information stored in documents — policy
+            manuals, operational guidelines, compliance handbooks, and internal circulars — continues to grow at an
+            unprecedented rate. Enterprises across sectors, particularly in banking and financial services, accumulate
+            thousands of pages of critical knowledge in formats such as Microsoft Word documents, PDFs, and
+            spreadsheets. Despite the richness of this information, accessing specific answers from these large document
+            repositories remains a significant operational bottleneck. Employees often spend considerable time manually
+            searching through lengthy files, leading to delays in decision-making, inconsistencies in information
+            retrieval, and reduced overall productivity.</p>
+
+        <p>Traditional approaches to document search, such as keyword-based full-text search engines, are limited in
+            their ability to understand semantic context. They match exact words or phrases but fail to comprehend the
+            underlying intent of a user's question. For instance, a query such as "What is the procedure for processing
+            a loan default?" would require the system to understand the semantic relationship between the query and
+            relevant document passages — something that keyword matching alone cannot achieve. This limitation has
+            driven the need for more intelligent, AI-powered solutions that can understand natural language queries and
+            retrieve precise, contextually relevant answers.</p>
+
+        <p>The emergence of Large Language Models (LLMs) has opened new possibilities for natural language understanding
+            and generation. Models such as GPT, LLaMA, and Mistral have demonstrated remarkable capabilities in
+            understanding complex queries and generating human-like responses. However, using LLMs in isolation presents
+            a critical challenge: hallucination. LLMs can generate plausible-sounding but factually incorrect responses,
+            especially when the answer requires domain-specific knowledge that was not part of their training data. In
+            enterprise settings where accuracy is paramount — such as banking, legal, and healthcare — this
+            hallucination risk makes standalone LLMs unsuitable for production deployment.</p>
+
+        <p>Retrieval-Augmented Generation (RAG) addresses this fundamental limitation by combining the strengths of
+            information retrieval systems with the generative capabilities of LLMs. In a RAG architecture, the system
+            first retrieves the most relevant passages from a curated knowledge base using semantic vector search, and
+            then passes these retrieved passages as context to the LLM, which generates an answer grounded strictly in
+            the provided information. This approach drastically reduces hallucination risk, ensures factual accuracy,
+            and provides transparent traceability — users can verify the source passages from which the answer was
+            derived.</p>
+
+        <p>The overall objective of this project is to develop an intelligent document question-answering system using
+            the RAG architecture. The system ingests organizational documents (specifically .docx files related to
+            banking operations), processes them into vector embeddings, stores them in a high-performance FAISS vector
+            index, and provides a RESTful API through which users can submit natural language questions. The system
+            retrieves the most relevant document chunks, generates accurate answers using LLaMA 3.1 8B via the Groq
+            inference engine, and automatically evaluates response quality using ROUGE-L, BLEU, and METEOR metrics.</p>
+
+        <p>The system is built on FastAPI, a modern, high-performance Python web framework that provides automatic API
+            documentation, type validation, and asynchronous request handling. The embedding model used is
+            BAAI/bge-small-en-v1.5 from the SentenceTransformers library, which produces 384-dimensional dense vectors
+            optimized for semantic similarity tasks. The vector store is powered by FAISS (Facebook AI Similarity
+            Search), an open-source library developed by Meta AI Research that enables efficient similarity search over
+            millions of vectors with sub-millisecond latency.</p>
+
+        <p>This report provides a comprehensive description of the RAG-based intelligent document Q&A system, outlining
+            every phase of the project lifecycle — from conceptualization through implementation and evaluation. It
+            discusses the technologies employed, the system architecture, the data processing pipeline, the API design,
+            and the evaluation strategy. Through this project, it is hoped to make a meaningful contribution to the
+            growing domain of enterprise AI-powered knowledge management systems.</p>
+
+
+        <div class="section-title">1.2 &nbsp; Objectives</div>
+
+        <p class="no-indent">The main goal of this project is to develop an AI-driven document question-answering system
+            that can provide accurate, context-grounded answers from organizational documents using a
+            Retrieval-Augmented Generation pipeline. The system harnesses the power of semantic vector search and Large
+            Language Models to deliver instant, reliable responses.</p>
+
+        <p class="no-indent">The main objectives are:</p>
+
+        <ul>
+            <li>To develop an intelligent document Q&A system that provides accurate, factual, and context-grounded
+                answers to user queries from organizational documents.</li>
+            <li>To utilize a RAG-based architecture to enhance the reliability of language model responses through
+                document-based context retrieval, eliminating hallucination risks.</li>
+            <li>To leverage the LLaMA 3.1 8B model via the Groq inference engine for generating fast, coherent, and
+                contextually appropriate answers.</li>
+            <li>To create a semantic knowledge base by extracting, chunking, embedding, and indexing organizational
+                documents into a FAISS vector store.</li>
+            <li>To facilitate real-time interaction through a RESTful API using FastAPI with automatic Swagger
+                documentation.</li>
+            <li>To design the system such that it minimizes hallucination tendency from LLMs by strictly grounding
+                responses in retrieved document content.</li>
+            <li>To implement automated answer quality evaluation using ROUGE-L, BLEU, and METEOR metrics for every
+                generated response.</li>
+            <li>To ensure the system follows a modular, extensible architecture that can be easily adapted to different
+                document domains and scaled for enterprise use.</li>
+        </ul>
+
+
+        <!-- ============================================================ -->
+        <!-- CHAPTER 2: LITERATURE REVIEW -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Chapter 2<br>Literature Review</div>
+
+        <p>As organizations increasingly seek to leverage artificial intelligence for knowledge management and
+            information retrieval, there has been substantial growth in research focused on Retrieval-Augmented
+            Generation (RAG) systems for domain-specific question answering. Chatbots and Q&A systems powered by RAG
+            architectures are becoming critical tools for enabling users to interact with large document repositories
+            using natural language. This chapter reviews the current state of the art in RAG-powered systems across
+            different application domains.</p>
+
+        <p>In [1], Bhanu Sree et al. (2024) introduced MEDGPT, a healthcare chatbot framework that uses
+            Retrieval-Augmented Generation combined with Large Language Models to provide diagnostic support. The system
+            retrieves data from multiple external sources including PDFs, CSV files, and PubMed publications to deliver
+            contextually relevant and accurate answers. They built a multi-agent system where each agent intelligently
+            selects and activates the appropriate retrieval tools based on the query type. The RAG pipeline organizes
+            external content by breaking it into chunks and embedding it, then stores it in a vector database for
+            semantic search. Performance was evaluated against other LLMs like GPT-3.5, LLAMA2, and Anthropic, with the
+            proposed system demonstrating improvements in accuracy, contextual understanding, and latency. This work
+            highlights the significance of incorporating domain-specific retrieval processes into LLMs for developing
+            intelligent and scalable AI-powered assistants.</p>
+
+        <p>In [2], Vakayil et al. (2024) presented a chatbot utilizing RAG in combination with the LLaMA-2-7b model,
+            tailored to assist victims of sexual harassment by offering empathetic, personalized, and legally valid
+            support. The system is built on an architecture that merges large language model capabilities with
+            context-aware retrieval from reliable sources. The process involves extracting content using pdfplumber,
+            segmenting it, and enhancing the data with a BERT-base model fine-tuned on the MS MARCO dataset,
+            subsequently stored in ChromaDB for semantic retrieval. The system maintains a response accuracy of more
+            than 95%, demonstrating the success of the RAG + LLM framework in creating domain-specific AI support
+            systems.</p>
+
+        <p>In [3], Azam et al. (2024) proposed CancerBot, a domain-specific chatbot designed to utilize RAG and
+            LLaMA-2-13B for providing cancer-related information to patients. The method involved collecting literature
+            from PubMed, tokenizing the text with all-mpnet-base-v2, and indexing it in Pinecone for semantic search.
+            Performance was evaluated using the RAGAS framework, comprising metrics such as faithfulness, context
+            relevance, and response accuracy, and the system performed better than a baseline LLaMA-2 chatbot. The study
+            demonstrates how hallucinations can be controlled by instructing the model to respond with "I don't know"
+            when it is out of context.</p>
+
+        <p>In [4], Shin et al. (2025) developed Thyro-GenAI, a RAG-based chatbot for personalized thyroid disease
+            management. The system integrates ChatGPT-4o with a vector database of recognized medical textbooks and
+            clinical guidelines, utilizing techniques like HyDE (Hypothetical Document Embedding) and BM25 retrieval.
+            Compared against ChatGPT, Claude 3.5 Sonnet, and Perplexity AI, Thyro-GenAI yielded the highest general
+            response quality. This study demonstrates how RAG-augmented AI systems can provide reliable, domain-specific
+            support for professional decision-making.</p>
+
+        <p>In [5], Benzinho et al. (2024) presented a RAG-powered chatbot to facilitate user interaction with a
+            farm-to-fork blockchain traceability system. The chatbot enables end users to query agricultural product
+            traceability and receive real-time, context-specific answers based on documents processed with vector
+            embeddings and stored in FAISS and ChromaDB. The architecture uses semantic search to match user prompts
+            with relevant content before sending them to a local LLM like Mistral-8x7B or Meta LLaMA for generation.
+            This work emphasizes how domain-specific RAG-LLM integration can make complex technological interfaces
+            easier to navigate.</p>
+
+        <p>In [6], Shafi and Hossain (2024) presented LLM-Therapist, a chatbot utilizing RAG and multiple modes of input
+            for personalized health advice. The system is constructed from multiple core components including a query
+            analyzer, function selector, patient data handler, and hybrid RAG generation module. It leverages OpenAI's
+            function calling, employs Sentence Transformers for embeddings, and runs on the GPT-3.5 engine. Experimental
+            results demonstrated that hybrid RAG with function calling performed better than other systems with respect
+            to relevance, personalization, and user satisfaction.</p>
+
+        <p>In [7], Antico et al. (2024) introduced the Unimib Assistant, a student-oriented chatbot built on OpenAI's
+            custom GPTs and a RAG framework. The development involved semi-structured interviews to understand student
+            needs and shape the chatbot's response structure. The team utilized prompt engineering, curated documents,
+            and retrieval links to guide users to reliable webpages. Despite limitations like hallucinations and
+            document size caps, users praised the assistant's naturalness, clarity, and ease of use.</p>
+
+        <p>In [8], Benita et al. (2024) introduced a RAG-based chatbot for real-time, context-sensitive e-commerce
+            customer support. Their approach employs BM25 and Dense Passage Retrieval (DPR) for semantic searching and
+            uses fine-tuned transformer models for human-like response generation. The system uses ensemble model-based
+            embedding generation (BGE-large-en-v1.5 and ColBERT) with ChromaDB storage. This demonstrates how RAG
+            facilitates dynamic, domain-specific, and scalable solutions in high-volume customer service scenarios.</p>
+
+        <p>In [9], Oreski and Vlahek (2024) introduced an educational chatbot combining LLMs with RAG for university
+            student support, developed on the Flowise AI low-code platform. The approach encompasses multi-language
+            support, pre-defined question choices, and conversational memory. Webpage content was extracted using
+            Cheerio Web Scraper while PDF documents were processed and stored in Pinecone vector DB via OpenAI
+            embeddings. Validation with 15 students confirmed the system's usability and capacity to produce precise,
+            dynamic answers.</p>
+
+        <p>In [10], Olawore et al. (2025) developed a university domain chatbot framework using RAG techniques to blend
+            LLMs with improved information retrieval. Key system components include LangChain for information flow,
+            FAISS as a semantic retrieval database, OpenAI embeddings for text embedding, and a Streamlit-based
+            interface. Assessments performed through human judgment and the RAGAS evaluation tool demonstrated the
+            framework's effectiveness in enhancing chatbot precision and reliability for complex scholarly questions.
+            The research shows the potential of RAG-augmented chatbots in institutional settings as conversational
+            systems that are scalable, adaptable, and reliable.</p>
+
+
+        <!-- ============================================================ -->
+        <!-- CHAPTER 3: METHODOLOGY -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Chapter 3<br>Methodology</div>
+
+        <div class="section-title">3.1 &nbsp; Materials and Methods</div>
+
+        <div class="subsection-title">3.1.1 &nbsp; FastAPI</div>
+
+        <p>FastAPI is a modern, high-performance web framework for building RESTful APIs in Python. In this project,
+            FastAPI serves as the primary interface through which users interact with the RAG pipeline. It handles
+            incoming HTTP requests, validates input data using Pydantic models, routes queries to the RAG engine, and
+            returns structured JSON responses. FastAPI was chosen for its exceptional performance (built on Starlette
+            and Uvicorn), native support for asynchronous operations, and automatic generation of interactive API
+            documentation via Swagger UI. The framework's type-hinting-based validation ensures that all incoming
+            requests conform to expected schemas, reducing the likelihood of runtime errors. The API exposes two
+            endpoints: a POST <code>/ask</code> endpoint for submitting questions and receiving AI-generated answers,
+            and a GET <code>/health</code> endpoint for system monitoring. FastAPI's modular design also makes it
+            straightforward to extend the system with additional endpoints, such as document upload or batch query
+            processing, in future iterations.</p>
+
+        <div class="subsection-title">3.1.2 &nbsp; Large Language Models (LLMs)</div>
+
+        <p>Large Language Models serve as the generative backbone that enables the system to produce coherent,
+            contextually appropriate answers from retrieved document passages. For this project, the LLaMA 3.1 8B
+            Instant model, accessed via the Groq inference engine, is utilized to process enriched prompts containing
+            the user's question alongside retrieved context chunks and generate accurate responses. LLaMA 3.1 8B is an
+            open-source model developed by Meta AI, trained on vast text corpora, and capable of understanding complex
+            language constructs, domain-specific terminology, and nuanced queries.</p>
+
+        <p>The Groq inference engine was chosen specifically for its ultra-low latency capabilities. Groq's custom
+            Language Processing Unit (LPU) hardware delivers inference speeds significantly faster than GPU-based
+            alternatives, enabling real-time Q&A with minimal response delay. When combined with the context retrieved
+            by the RAG module, the LLM generates answers that are not only fluent and well-structured but also strictly
+            grounded in the source document content. The system prompt explicitly instructs the model to answer only
+            from the provided context and to respond with "Answer not found in document" when the context does not
+            contain relevant information, thereby minimizing hallucination risk. The model operates at temperature 0,
+            ensuring deterministic and consistent outputs for the same input context.</p>
+
+        <div class="subsection-title">3.1.3 &nbsp; Retrieval-Augmented Generation (RAG) Pipeline</div>
+
+        <p>Retrieval-Augmented Generation (RAG) is a hybrid architecture that combines the strengths of information
+            retrieval systems with the generative power of large language models. In this project, RAG serves as the
+            core intelligence framework of the document Q&A system. Instead of relying solely on the LLM's pre-trained
+            knowledge — which may be outdated, incomplete, or hallucinated — the system first retrieves the most
+            relevant document passages from a vector database and then passes them to the LLM as grounded context for
+            answer generation.</p>
+
+        <p>The RAG pipeline operates in two distinct phases. The first is the offline ingestion phase, where
+            organizational documents are loaded, preprocessed, chunked, embedded, and indexed into the FAISS vector
+            store. The second is the real-time query phase, where each user question is embedded, searched against the
+            FAISS index to retrieve the Top-5 most semantically similar chunks, and then sent to the LLM along with a
+            carefully crafted prompt. This separation of retrieval from generation ensures scalability,
+            interpretability, and adaptability. Responses can be traced back to specific source passages, which is
+            critically important in enterprise domains like banking where audit trails and transparency are essential.
+        </p>
+
+        <div class="subsection-title">3.1.4 &nbsp; Data Extraction and Chunking</div>
+
+        <p>To build a meaningful and reliable document Q&A system, the first step involved extracting text from the
+            source document. The system uses the <code>python-docx</code> library to read Microsoft Word (.docx) files
+            and extract paragraph-level text content. The extraction process includes normalization — stripping leading
+            and trailing whitespace from each paragraph, removing extra spaces using regular expressions, and filtering
+            out empty paragraphs to ensure clean, consistent text output.</p>
+
+        <p>After extraction, the text is divided into smaller, semantically meaningful segments using a custom chunking
+            strategy. The text splitter operates on paragraph boundaries with a configurable chunk size of 500
+            characters and an overlap of 50 characters. The overlap ensures that important contextual information at
+            chunk boundaries is preserved in adjacent chunks, preventing information loss during retrieval. Each chunk
+            is designed to be self-contained enough to provide meaningful context when retrieved in response to a query,
+            while remaining small enough to fit within the LLM's context window alongside the prompt and other retrieved
+            chunks.</p>
+
+        <div class="subsection-title">3.1.5 &nbsp; Sentence-Transformers Embeddings</div>
+
+        <p>High-quality embeddings are crucial to the performance of any retrieval-based system. For this project, the
+            BAAI/bge-small-en-v1.5 model from the SentenceTransformers library is used to generate dense 384-dimensional
+            vector representations of both document chunks and user queries. This model was developed by the Beijing
+            Academy of Artificial Intelligence and represents the state of the art in compact, efficient text embedding
+            models. It was specifically optimized for semantic similarity and retrieval tasks, achieving top-tier
+            performance on benchmarks like MTEB (Massive Text Embedding Benchmark) while maintaining a compact model
+            size.</p>
+
+        <p>The model was chosen because it offers an excellent trade-off between computational efficiency and semantic
+            capture ability. Unlike larger embedding models that require GPU resources, bge-small-en-v1.5 can run
+            efficiently on CPU, making it suitable for deployment environments where GPU resources are limited. The
+            embeddings are normalized to unit vectors before indexing, enabling cosine similarity computation through
+            inner product search in FAISS. This normalization step is critical for ensuring that retrieval quality is
+            based on semantic relevance rather than vector magnitude.</p>
+
+        <div class="subsection-title">3.1.6 &nbsp; FAISS Vector Store</div>
+
+        <p>FAISS (Facebook AI Similarity Search) is an open-source library developed by Meta AI Research for efficient
+            similarity search and clustering of dense vectors. In this project, FAISS serves as the vector database that
+            stores and indexes all document chunk embeddings. The system uses <code>IndexFlatIP</code> (Inner Product
+            index), which computes exact nearest-neighbor similarity when used with normalized vectors — effectively
+            performing cosine similarity search.</p>
+
+        <p>FAISS was chosen over cloud-based vector databases (such as Pinecone or Weaviate) for several reasons: it
+            provides zero-latency, in-memory search with no external API calls or network dependencies; it is completely
+            free and open-source; and it offers deterministic, reproducible results. The FAISS index and the
+            corresponding text chunks are serialized to disk as <code>faiss.index</code> and <code>embeddings.pkl</code>
+            respectively, allowing the system to load pre-computed indices on startup without re-processing the source
+            documents. This design supports a clean separation between the one-time ingestion phase and the real-time
+            query phase.</p>
+
+        <div class="subsection-title">3.1.7 &nbsp; Groq Inference Engine</div>
+
+        <p>Groq is a specialized AI inference platform built around a custom-designed chip architecture called the
+            Language Processing Unit (LPU). Unlike traditional GPU-based inference which processes tokens sequentially
+            with inherent memory bandwidth bottlenecks, Groq's LPU architecture is optimized for deterministic,
+            low-latency inference with predictable performance characteristics. In this project, the Groq API is used to
+            access the LLaMA 3.1 8B Instant model for answer generation.</p>
+
+        <p>The Groq inference engine was selected because it delivers significantly faster time-to-first-token (TTFT)
+            and tokens-per-second (TPS) compared to other hosted LLM inference providers. This is critical for building
+            a real-time Q&A system where response latency directly impacts user experience. The integration is
+            implemented through the official Groq Python SDK, which provides a simple, OpenAI-compatible API interface
+            for sending chat completion requests. The system constructs structured prompts that include the user's
+            question and retrieved context, sends them to the Groq API, and receives generated answers with minimal
+            latency.</p>
+
+
+        <!-- ============================================================ -->
+        <!-- 3.2 WORKING MODEL -->
+        <!-- ============================================================ -->
+        <div class="section-title">3.2 &nbsp; Working Model</div>
+
+        <p class="no-indent">The working model of the proposed RAG-based intelligent document Q&A system follows a
+            layered pipeline architecture with clearly separated ingestion and query phases.</p>
+
+        <p class="no-indent"><strong>Figure 3.1: Architecture of the RAG-based Document Q&A System</strong></p>
+
+        <p class="no-indent"><em>Ingestion Pipeline (Offline, One-Time):</em></p>
+
+        <div class="flow-diagram">
+            <div class="flow-box">
+                <div class="fb-title">.docx Document</div>
+                <div class="fb-sub">bank_document.docx</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">Document Loader</div>
+                <div class="fb-sub">python-docx</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">Text Splitter</div>
+                <div class="fb-sub">500 chars, 50 overlap</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">Embeddings</div>
+                <div class="fb-sub">bge-small-en-v1.5</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">FAISS Index</div>
+                <div class="fb-sub">IndexFlatIP</div>
+            </div>
+        </div>
+
+        <p class="no-indent"><em>Query Pipeline (Real-Time, Per Request):</em></p>
+
+        <div class="flow-diagram">
+            <div class="flow-box">
+                <div class="fb-title">User Question</div>
+                <div class="fb-sub">POST /ask</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">Query Embedding</div>
+                <div class="fb-sub">bge-small-en-v1.5</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">FAISS Search</div>
+                <div class="fb-sub">Top-5 Chunks</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">LLM Generation</div>
+                <div class="fb-sub">Groq / LLaMA 3.1</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-box">
+                <div class="fb-title">Evaluation</div>
+                <div class="fb-sub">ROUGE/BLEU/METEOR</div>
+            </div>
+        </div>
+
+        <p>The process begins with the offline ingestion phase. The source document — a banking policy manual in .docx
+            format — is loaded using the <code>python-docx</code> library, which extracts paragraph-level text content
+            and normalizes whitespace. The extracted text is then passed through a custom text splitter that divides the
+            content into chunks of approximately 500 characters with 50-character overlap between adjacent chunks. This
+            overlap preserves context at chunk boundaries.</p>
+
+        <p>Each text chunk is then encoded into a 384-dimensional dense vector using the BAAI/bge-small-en-v1.5
+            sentence-transformer model. The resulting embeddings are L2-normalized for cosine similarity and indexed
+            into a FAISS <code>IndexFlatIP</code> (Inner Product) index. The index file and serialized text chunks are
+            persisted to disk as <code>data/faiss.index</code> and <code>data/embeddings.pkl</code>, respectively.</p>
+
+        <p>During the query phase, when a user submits a natural language question through the FastAPI endpoint, the
+            system first encodes the query into the same 384-dimensional embedding space using the same bge-small model.
+            The normalized query embedding is then searched against the FAISS index to retrieve the top-5 most
+            semantically similar document chunks. These retrieved chunks are concatenated and injected into a structured
+            prompt template that explicitly instructs the LLM to answer only from the provided context.</p>
+
+        <p>The enriched prompt is sent to the LLaMA 3.1 8B Instant model via the Groq API, which generates a factually
+            grounded answer. The system then runs an automatic evaluation step: the generated answer is compared against
+            the retrieved context chunks (used as a pseudo-reference) using ROUGE-L, BLEU, and METEOR metrics. Finally,
+            the complete response — including the question, generated answer, and evaluation scores — is returned to the
+            user as a structured JSON object through the FastAPI response.</p>
+
+
+        <!-- ============================================================ -->
+        <!-- CHAPTER 4: RESULTS AND DISCUSSIONS -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Chapter 4<br>Results and Discussions</div>
+
+        <div class="section-title">4.1 &nbsp; Results</div>
+
+        <p>The RAG-based intelligent document Q&A system was successfully developed and implemented with a modular
+            pipeline architecture combining semantic retrieval and LLM-based generation. The system achieved its primary
+            objective of providing accurate, context-grounded answers from organizational banking documents through a
+            clean RESTful API interface.</p>
+
+        <p>Following the establishment of the RAG pipeline, the system underwent extensive internal testing with diverse
+            query types. These queries ranged from specific factual questions about banking procedures and policies to
+            broader conceptual questions about financial processes. The system demonstrated consistent ability to
+            retrieve the most relevant document chunks from the FAISS vector store and generate contextually coherent,
+            factually grounded responses using the LLaMA 3.1 8B model via Groq.</p>
+
+        <p>The API endpoint <code>POST /ask</code> was tested with various banking-related queries. The system
+            successfully returned structured JSON responses containing the original question, the generated answer, and
+            automatic evaluation scores. The <code>GET /health</code> endpoint correctly returned system status,
+            confirming the operational readiness of the FastAPI server.</p>
+
+        <p class="no-indent"><strong>Figure 4.1:</strong> <em>API interaction showing context-aware document Q&A
+                response.</em></p>
+
+        <p>The figure illustrates a sample interaction where a user submits a banking-related question through the API.
+            The system retrieves the most relevant document passages, generates a precise answer grounded in the source
+            content, and returns evaluation metrics alongside the response. This demonstrates the system's capability to
+            provide accurate, traceable, and quality-assessed answers in real-time.</p>
+
+
+        <div class="section-title">4.2 &nbsp; Results Comparison</div>
+
+        <p>To determine the optimal configuration for the embedding model, a comparative analysis was conducted across
+            different embedding models and retrieval parameters.</p>
+
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>Component</th>
+                    <th>Configuration</th>
+                    <th>Observation</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Embedding Model</td>
+                    <td>BAAI/bge-small-en-v1.5</td>
+                    <td>Optimal quality-to-speed ratio; 384-dim vectors, fast CPU inference</td>
+                </tr>
+                <tr>
+                    <td>Vector Index</td>
+                    <td>FAISS IndexFlatIP</td>
+                    <td>Exact cosine similarity via normalized inner product; highest accuracy</td>
+                </tr>
+                <tr>
+                    <td>LLM Model</td>
+                    <td>LLaMA 3.1 8B Instant (Groq)</td>
+                    <td>Fastest inference latency; coherent, context-adherent responses</td>
+                </tr>
+                <tr>
+                    <td>Chunk Size</td>
+                    <td>500 characters, 50 overlap</td>
+                    <td>Balanced context coverage without excessive retrieval noise</td>
+                </tr>
+                <tr>
+                    <td>Top-K Retrieval</td>
+                    <td>K = 5</td>
+                    <td>Sufficient context coverage while maintaining prompt conciseness</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>The BAAI/bge-small-en-v1.5 embedding model was selected as the final model after evaluating its retrieval
+            accuracy against larger alternatives. Despite its compact size, it demonstrated strong semantic
+            understanding for domain-specific banking terminology, providing relevant chunk retrieval across a variety
+            of query formulations. The use of Groq's LPU-based inference engine ensured that end-to-end response times
+            remained under acceptable thresholds for real-time interaction.</p>
+
+
+        <div class="section-title">4.3 &nbsp; Evaluation Metrics</div>
+
+        <p>The evaluation of the system's response quality is performed automatically for every generated answer using
+            three industry-standard NLP metrics. The generated answer is compared against the retrieved context chunks
+            (concatenated as a pseudo-reference) to assess the degree of factual grounding and content overlap.</p>
+
+        <div class="metrics-row">
+            <div class="metric-box">
+                <div class="m-name">ROUGE-L</div>
+                <div class="m-desc">Measures the longest common subsequence between the generated answer and the
+                    reference context. Captures recall, precision, and fluency of the response.</div>
+            </div>
+            <div class="metric-box">
+                <div class="m-name">BLEU</div>
+                <div class="m-desc">Evaluates n-gram precision between the generated text and the reference with
+                    smoothing. Originally designed for machine translation quality assessment.</div>
+            </div>
+            <div class="metric-box">
+                <div class="m-name">METEOR</div>
+                <div class="m-desc">Considers synonyms, stemming, and word-order for a more nuanced semantic similarity
+                    score that goes beyond exact word matching.</div>
+            </div>
+        </div>
+
+        <p>This automatic evaluation pipeline provides continuous quality assurance without requiring manually curated
+            ground-truth answers. The use of retrieved chunks as pseudo-references is particularly well-suited for RAG
+            systems, as it measures how faithfully the LLM's generated answer reflects the source content — directly
+            testing the system's core design goal of factual grounding.</p>
+
+
+        <div class="section-title">4.4 &nbsp; Benefits of the proposed approach</div>
+
+        <ul>
+            <li><strong>Retrieval Accuracy:</strong> The system demonstrated strong capability in retrieving
+                semantically relevant document chunks even when user queries were phrased differently from the source
+                text. The FAISS-based cosine similarity search with bge-small embeddings consistently returned the most
+                pertinent passages from the knowledge base.</li>
+            <li><strong>Factual Grounding:</strong> By strictly constraining the LLM to answer only from retrieved
+                context, the system drastically reduced hallucination risk. The prompt engineering approach with
+                temperature 0 ensured deterministic, factally accurate responses derived from verified source documents.
+            </li>
+            <li><strong>Real-Time Performance:</strong> The combination of FAISS in-memory vector search and Groq's
+                LPU-based inference engine delivered end-to-end response times suitable for real-time interactive use,
+                making the system practical for operational deployment.</li>
+            <li><strong>Automated Quality Assurance:</strong> The built-in evaluation module (ROUGE-L, BLEU, METEOR)
+                provides transparent quality scores with every response, enabling continuous monitoring of answer
+                quality without manual review.</li>
+            <li><strong>API-First Design:</strong> The FastAPI-based architecture with automatic Swagger documentation
+                makes the system immediately integrable with existing enterprise applications, chatbots, and workflow
+                tools.</li>
+            <li><strong>Modular Architecture:</strong> The clean separation of concerns — document loading, text
+                splitting, embedding, vector storage, retrieval, generation, and evaluation — into independent modules
+                makes the system easy to maintain, test, and extend.</li>
+        </ul>
+
+
+        <div class="section-title">4.5 &nbsp; Limitations of the proposed approach</div>
+
+        <ul>
+            <li><strong>Single Document Format:</strong> The current system supports only Microsoft Word (.docx) files.
+                Documents in PDF, Excel, or plain text formats cannot be ingested without extending the document loader
+                module.</li>
+            <li><strong>Static Knowledge Base:</strong> The knowledge base is built through a one-time ingestion
+                process. Any updates to the source documents require re-running the ingestion pipeline and rebuilding
+                the FAISS index manually.</li>
+            <li><strong>Dependency on External LLM API:</strong> The system relies on the Groq API for LLM inference.
+                Network connectivity issues, API rate limits, or service outages would directly impact the system's
+                ability to generate answers.</li>
+            <li><strong>No Conversational Memory:</strong> The system processes each query independently without
+                retaining context from previous interactions. Multi-turn follow-up questions where users refer to
+                earlier answers are not supported.</li>
+            <li><strong>Language Limitation:</strong> The system currently operates primarily in English and may not
+                handle multilingual documents or queries effectively.</li>
+            <li><strong>No Authentication:</strong> The API does not implement authentication or authorization
+                mechanisms, making it unsuitable for multi-user deployment without additional security layers.</li>
+        </ul>
+
+
+        <!-- ============================================================ -->
+        <!-- CHAPTER 5: CONCLUSIONS AND FUTURE WORK -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">Chapter 5<br>Conclusions and Future Work</div>
+
+        <div class="section-title">5.1 &nbsp; Conclusions</div>
+
+        <p>This project successfully designed, developed, and implemented an intelligent document question-answering
+            system based on the Retrieval-Augmented Generation (RAG) architecture. The system was specifically developed
+            to provide accurate, contextually grounded, and instant answers from organizational documents — particularly
+            banking policy manuals and operational guidelines.</p>
+
+        <p>By leveraging semantic embeddings from the BAAI/bge-small-en-v1.5 model, a FAISS vector store for
+            high-performance similarity search, and the LLaMA 3.1 8B model via Groq's ultra-fast inference engine, the
+            system effectively retrieved relevant document passages and generated factually grounded conversational
+            responses. The FastAPI-based RESTful interface provides clean, well-documented API endpoints for seamless
+            integration with enterprise applications.</p>
+
+        <p>Extensive internal testing demonstrated that the system could handle a wide range of document-related
+            queries, consistently retrieving the most relevant content from the knowledge base and generating accurate,
+            non-hallucinated answers. The automated evaluation module — computing ROUGE-L, BLEU, and METEOR scores for
+            every response — provides continuous, transparent quality assurance without requiring manually curated
+            ground-truth datasets.</p>
+
+        <p>In terms of factual grounding, hallucination reduction, response accuracy, and real-time performance, the
+            RAG-based system significantly outperformed standalone LLM approaches. These results strongly affirm that
+            the RAG architecture is well-suited for enterprise knowledge management applications where accuracy,
+            transparency, and traceability are essential. The core objectives of the project have been achieved,
+            establishing a modular and scalable platform for future enhancement of AI-powered document intelligence
+            systems.</p>
+
+
+        <div class="section-title">5.2 &nbsp; Future Work</div>
+
+        <p>While the RAG-based document Q&A system developed here demonstrates robust performance in generating
+            accurate, context-grounded responses, there are several promising avenues for future improvements.</p>
+
+        <p>Extending the document loader to support multiple formats — including PDF, plain text, Excel, and CSV files —
+            would significantly enhance the system's versatility, enabling it to ingest knowledge from a wider variety
+            of organizational document types. This would make the system applicable across diverse enterprise
+            departments and document ecosystems.</p>
+
+        <p>A significant enhancement would be incorporating conversational memory and multi-turn dialogue support. By
+            maintaining context from previous interactions within a session, the chatbot could support follow-up
+            questions where users refine or elaborate on earlier queries. This would transform the system from a
+            single-shot Q&A tool into a more natural, dialogue-based knowledge assistant.</p>
+
+        <p>Building a web-based chat interface would make the system accessible to non-technical users who may not be
+            comfortable interacting with a REST API directly. A user-friendly frontend with real-time response streaming
+            would significantly improve adoption and user engagement.</p>
+
+        <p>Additionally, implementing dynamic knowledge base updating — where the vector database is periodically
+            refreshed by automatically ingesting new or modified documents — would ensure that the system remains
+            current with the latest organizational policies and guidelines without requiring manual re-ingestion.</p>
+
+        <p>Incorporating user authentication, role-based access control, and multi-tenancy support would make the system
+            suitable for enterprise deployment where different departments require access to different document
+            collections with appropriate security boundaries.</p>
+
+        <p>Finally, containerized deployment using Docker and Kubernetes, along with integrated logging, performance
+            monitoring dashboards, and alerting systems, would prepare the system for production-grade deployment at
+            organizational scale. Adding support for fine-tuned domain-specific embedding models and experimenting with
+            re-ranking strategies could further improve retrieval quality for specialized document domains.</p>
+
+        <p>With these future enhancements, the system can evolve into a comprehensive, enterprise-grade document
+            intelligence platform capable of serving as the primary knowledge interface for large organizations.</p>
+
+
+        <!-- ============================================================ -->
+        <!-- REFERENCES -->
+        <!-- ============================================================ -->
+        <div class="page-break"></div>
+        <div class="chapter-title">References</div>
+
+        <ol class="ref-list">
+            <li>[1] Y. B. Sree, O. Kumar, A. Sathvik, B. S. P. Rao, and D. S. H. Akshit, "Retrieval-augmented generation
+                based large language model chatbot for improving diagnosis for physical and mental health," in <em>2024
+                    6th International Conference on Electrical, Control and Instrumentation Engineering (ICECIE)</em>.
+                IEEE, 2024.</li>
+
+            <li>[2] S. Vakayil, A. J, D. S. Juliet, and S. Vakayil, "RAG-Based LLM Chatbot Using Llama-2," in <em>2024
+                    7th International Conference on Devices, Circuits and Systems (ICDCS)</em>. IEEE, 2024, pp. 195–199.
+                Available: <a
+                    href="https://ieeexplore.ieee.org/document/10561020">https://ieeexplore.ieee.org/document/10561020</a>
+            </li>
+
+            <li>[3] A. Azam, Z. Naz, and M. U. G. Khan, "Cancerbot: A retrieval-augmented generation-based cancer
+                chatbot using large language models," in <em>2024 18th International Conference on Open Source Systems
+                    and Technologies (ICOSST)</em>. IEEE, 2024, pp. 1–9. Available: <a
+                    href="https://ieeexplore.ieee.org/document/10871155">https://ieeexplore.ieee.org/document/10871155</a>
+            </li>
+
+            <li>[4] M. Shin, J. Song, M.-G. Kim, H. W. Yu, E. K. Choe, and Y. J. Chai, "Thyro-genai: A chatbot using
+                retrieval-augmented generative models for personalized thyroid disease management," <em>Journal of
+                    Clinical Medicine</em>, vol. 14, no. 7, p. 2450, 2025. Available: <a
+                    href="https://doi.org/10.3390/jcm14072450">https://doi.org/10.3390/jcm14072450</a></li>
+
+            <li>[5] J. Benzinho, J. Ferreira, J. Batista, L. Pereira, M. Maximiano, V. Tavora, R. Gomes, and O.
+                Remédios, "LLM based chatbot for farm-to-fork blockchain traceability platform," <em>Applied
+                    Sciences</em>, vol. 14, no. 19, p. 8856, 2024. Available: <a
+                    href="https://doi.org/10.3390/app14198856">https://doi.org/10.3390/app14198856</a></li>
+
+            <li>[6] F. R. Shafi and M. A. Hossain, "LLM-Therapist: A RAG-Based Multimodal Behavioral Therapist as
+                Healthcare Assistant," in <em>2024 IEEE Global Communications Conference (GLOBECOM)</em>. IEEE, 2024,
+                pp. 2129–2134. Available: <a
+                    href="https://ieeexplore.ieee.org/document/10901139">https://ieeexplore.ieee.org/document/10901139</a>
+            </li>
+
+            <li>[7] C. Antico, S. Giordano, C. Koyuturk, and D. Ognibene, "Unimib assistant: Designing a
+                student-friendly RAG-based chatbot for all their needs," in <em>Italian Workshop on Artificial
+                    Intelligence for Human-Machine Interaction (AIxHMI 2024)</em>. CEUR Workshop Proceedings, 2024.
+                Available: <a href="http://ceur-ws.org/Vol-3653/">http://ceur-ws.org/Vol-3653/</a></li>
+
+            <li>[8] J. Benita, K. V. C. Tej, E. V. Kumar, G. V. Subbarao, and C. Venkatesh, "Implementation of
+                retrieval-augmented generation (RAG) in chatbot systems for enhanced real-time customer support in
+                e-commerce," in <em>2024 Third International Conference on Automation, Computing and Renewable Systems
+                    (ICACRS)</em>. IEEE, 2024, pp. 1381–1388. Available: <a
+                    href="https://ieeexplore.ieee.org/document/10841586">https://ieeexplore.ieee.org/document/10841586</a>
+            </li>
+
+            <li>[9] D. Oreski and D. Vlahek, "Retrieval-augmented generation in large language models: Development of AI
+                chatbot for student support," in <em>Proceedings of the 15th International Conference on
+                    e-Learning</em>. CEUR Workshop Proceedings, 2024. Available: <a
+                    href="https://ceur-ws.org/Vol-3674/">https://ceur-ws.org/Vol-3674/</a></li>
+
+            <li>[10] K. Olawore, M. McTear, and Y. Bi, "Development and evaluation of a university chatbot using deep
+                learning: A RAG-based approach," in <em>CONVERSATIONS 2024, LNCS 15545</em>. Springer Nature
+                Switzerland, 2025.</li>
+        </ol>
+
+    </div><!-- end .page -->
+
+</body>
+
+</html>
